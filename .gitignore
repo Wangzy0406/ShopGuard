@@ -1,0 +1,19 @@
+# Secrets & local runtime credentials (NEVER commit)
+.env
+deploy/milvus/user.yaml
+
+# Personal files & legacy unused demo json
+docs/resumes/
+data/raw/kb/policies.json
+
+# Logs, caches & IDE
+*.log
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.venv/
+.vscode/
+.DS_Store
+Thumbs.db
