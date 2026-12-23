@@ -1,0 +1,12 @@
+# Copy this file to deploy/milvus/user.yaml and fill in your DashScope API Key
+# to enable Milvus server-side Cross-Encoder reranking (qwen3-vl-rerank).
+credential:
+  dashscope_apikey:
+    apikey: your_dashscope_api_key_here
+
+function:
+  rerank:
+    model:
+      providers:
+        ali:
+          credential: dashscope_apikey
