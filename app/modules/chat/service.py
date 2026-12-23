@@ -3,6 +3,7 @@
 - 完整支持 LangGraph Human-in-the-loop (interrupt + Command(resume=...)) 工单二次确认。
 """
 
+import asyncio
 import json
 import logging
 import re
@@ -16,6 +17,7 @@ from app.core.config import settings
 from app.infra.checkpointer import aget_state_retry
 from app.infra.lock import session_locks
 from app.modules.chat.schemas import Ask
+from app.modules.chat_thread.repository import upsert_thread
 
 logger = logging.getLogger("uvicorn.error")
 
@@ -47,6 +49,11 @@ async def chat_stream(graph, body: Ask):
             yield 'data: {"progress":"当前会话上一条消息仍在处理，正在排队…"}\n\n'
 
         async with session_locks.acquire(thread_str):
+            try:
+                await asyncio.to_thread(upsert_thread, thread_str, body.query)
+            except Exception:
+                logger.warning("[%s] 记录会话元数据失败", tag, exc_info=True)
+
             run_cfg = {
                 **config(body.thread_id),
                 "recursion_limit": settings.max_recursion_limit,

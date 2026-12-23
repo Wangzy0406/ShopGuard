@@ -54,4 +54,14 @@ def setup():
         );
         CREATE INDEX IF NOT EXISTS idx_parent_chunks_category
             ON parent_chunks(category);
+
+        CREATE TABLE IF NOT EXISTS chat_threads (
+            id text PRIMARY KEY,
+            buyer int NOT NULL,
+            title text NOT NULL,
+            created_at timestamptz DEFAULT now(),
+            updated_at timestamptz DEFAULT now()
+        );
+        CREATE INDEX IF NOT EXISTS idx_chat_threads_buyer_updated
+            ON chat_threads(buyer, updated_at DESC);
         """)

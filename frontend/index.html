@@ -5,10 +5,19 @@
 *{box-sizing:border-box}body{margin:0;color:#172f33;background:#f1f5f5;font:15px/1.65 "Microsoft YaHei",sans-serif}
 header,footer,.row{display:flex;align-items:center;gap:12px}header{padding:18px 5%;background:#103837;color:white}
 b.logo{background:#beedac;color:#123d37;padding:5px 10px;border-radius:12px;font-size:18px}strong{font-size:21px;letter-spacing:-.6px}
-header small{color:#cedeDB}a{margin-left:auto;color:white}main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;max-width:1280px;margin:4vh auto;padding:0 20px}
-article,aside section{background:white;border:1px solid #dae5e4;border-radius:20px;padding:22px}
-article{height:79vh;display:flex;flex-direction:column}h2,h3{margin:0;font-size:17px}h3{margin-bottom:14px}small,#status{font-size:13px;color:#637977}
+header small{color:#cedeDB}a{margin-left:auto;color:white}main{display:grid;grid-template-columns:250px minmax(0,1fr) 320px;gap:18px;max-width:1480px;margin:3.5vh auto;padding:0 20px}
+article,#sidebar,aside section{background:white;border:1px solid #dae5e4;border-radius:20px;padding:20px}
+article,#sidebar{height:79vh;display:flex;flex-direction:column}h2,h3{margin:0;font-size:17px}h3{margin-bottom:14px}small,#status{font-size:13px;color:#637977}
 button,input{font:inherit;border-radius:10px;padding:8px 12px;border:1px solid #d8e6e3;background:white;color:#14665d;cursor:pointer}button:hover{background:#edf9f6}button:disabled{opacity:.5}
+#sidebar .row{justify-content:space-between;margin-bottom:10px}#sidebar h3{margin:0}#reset{padding:6px 10px;font-size:13px}
+#threads{overflow:auto;flex:1;scrollbar-width:thin;display:flex;flex-direction:column;gap:6px;padding-right:2px}
+.thread-item{display:flex;align-items:center;gap:6px;padding:8px 10px;border-radius:12px;border:1px solid #e7efee;background:#fafcfc;cursor:pointer;transition:background .15s}
+.thread-item:hover{background:#edf9f6}.thread-item.active{background:#e1f3ef;border-color:#09675c}
+.thread-meta{flex:1;min-width:0}.thread-title{font-size:13.5px;color:#172f33;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:500}
+.thread-time{font-size:11.5px;color:#637977}
+.thread-del{padding:2px 7px;border:0;background:transparent;color:#8aa09e;font-size:15px;line-height:1;border-radius:6px}
+.thread-del:hover{background:#ffe8e8;color:#a63434}
+.threads-empty{font-size:13px;color:#637977;padding:12px 4px;text-align:center}
 #log{overflow:auto;flex:1;border-top:1px solid #eee;margin-top:18px;padding:12px 6px;scrollbar-width:thin}
 .msg{width:fit-content;max-width:87%;padding:12px 16px;border-radius:4px 16px 16px;background:#f1f6f5;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
 .human,footer button{color:white;background:#09675c}.human{margin-left:auto;border-radius:16px 4px 16px 16px}
@@ -17,10 +26,12 @@ footer button:hover{background:#12564f}input{flex:1;min-width:0;color:#163632;cu
 aside section{margin-bottom:14px}aside button{width:100%;text-align:left;margin:4px 0;color:#183b38}em{float:right;color:#197567;font:13px/2 sans-serif}
 #tickets,#refs{font-size:13.5px;max-height:220px;overflow:auto;white-space:pre-wrap}#refs{color:#536c6a}#status{margin-left:auto}
 .hitl{display:flex;gap:8px;margin:-4px 0 12px 0}.hitl .ok{background:#09675c;color:white;border-color:#09675c}.hitl .ok:hover{background:#12564f}.hitl .no{background:#fff5f5;color:#a63434;border-color:#f0c4c4}.hitl .no:hover{background:#ffe8e8}
-@media(max-width:800px){main{grid-template-columns:1fr;margin:14px auto;padding:0 10px}header small{display:none}article{padding:14px;height:75dvh}}
+@media(max-width:1024px){main{grid-template-columns:1fr;margin:14px auto;padding:0 10px}header small{display:none}#sidebar{height:auto;max-height:230px}article{padding:14px;height:72dvh}}
 </style>
 <header><b class="logo">S</b><strong>ShopGuard</strong><small>智能电商售后多智能体平台</small><a href="/docs" target="_blank">API 文档 ↗</a></header>
-<main><article><div class="row"><h2>售后会话</h2><span id="status">智能就绪</span><button id="reset">＋ 新会话</button></div>
+<main>
+<section id="sidebar"><div class="row"><h3>历史会话</h3><button id="reset">＋ 新会话</button></div><div id="threads"><div class="threads-empty">加载中…</div></div></section>
+<article><div class="row"><h2>售后会话</h2><span id="status">智能就绪</span></div>
 <div id="log" aria-live="polite"></div>
 <div id="quick"><button>查询 SG1002 物流</button><button>SG1001 耳机坏了能保修吗？</button><button>快递员未经同意放驿站合理吗？</button><button>拆开包装查验还能七天无理由退货吗？</button><button>提交工单 SG1001 耳机破损</button></div>
 <form><footer><input required maxlength="500" aria-label="输入问题" placeholder="输入订单号、退换货或消保法规问题…" autocomplete="off"><button>发送 ↑</button></footer></form></article>
@@ -29,6 +40,8 @@ aside section{margin-bottom:14px}aside button{width:100%;text-align:left;margin:
 <section><h3>本轮政策依据（PDF 父块）</h3><div id="refs">咨询退换货、保修或法规问题后，可在这里核对检索到的 PDF 原始条款与页码。</div></section></aside></main>
 <script>
 const $=s=>document.querySelector(s),log=$('#log'),input=$('input'),statusEl=$('#status')
+const WELCOME='您好，我是ShopGuard智能售后助手。请问有什么可以帮助您？'
+const DEFAULT_REFS='咨询退换货、保修或法规问题后，可在这里核对检索到的 PDF 原始条款与页码。'
 const STAGE_LABELS={after_sales:'售后顾问(ReAct)',policy:'政策检索',order:'订单查询',ticket:'工单服务',ticket_confirm:'待确认工单',chitchat:'闲聊接待',greeting:'寒暄直返',human_handoff:'人工转接',cancel:'已取消',fallback:'兜底引导'}
 let thread=localStorage.sgThread ||= crypto.randomUUID(),busy=false
 function add(text,role='ai'){
@@ -42,6 +55,51 @@ function addConfirmButtons(){
  ok.onclick=()=>{box.remove();send('确认提交','confirm')}
  no.onclick=()=>{box.remove();send('取消','cancel')}
  box.append(ok,no);log.append(box);log.scrollTop=log.scrollHeight
+}
+function formatTime(iso){
+ if(!iso)return ''
+ const d=new Date(iso)
+ if(Number.isNaN(d.getTime()))return ''
+ const p=n=>String(n).padStart(2,'0')
+ return `${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`
+}
+async function loadThreads(){
+ try{
+  const items=await (await fetch('/threads')).json()
+  const box=$('#threads')
+  if(!items.length){
+   box.innerHTML='<div class="threads-empty">暂无历史会话，发送首条消息后将自动保存</div>'
+   return
+  }
+  box.replaceChildren(...items.map(t=>{
+   const row=document.createElement('div')
+   row.className='thread-item'+(t.id===thread?' active':'')
+   row.title=t.title
+   const meta=document.createElement('div');meta.className='thread-meta'
+   const titleEl=document.createElement('div');titleEl.className='thread-title';titleEl.textContent=t.title
+   const timeEl=document.createElement('div');timeEl.className='thread-time';timeEl.textContent=formatTime(t.updated_at)
+   meta.append(titleEl,timeEl)
+   const del=document.createElement('button');del.className='thread-del';del.type='button';del.title='删除会话';del.textContent='×'
+   del.onclick=async e=>{
+    e.stopPropagation()
+    if(busy)return
+    await fetch('/threads/'+t.id,{method:'DELETE'})
+    if(t.id===thread)await switchThread(crypto.randomUUID())
+    else await loadThreads()
+   }
+   row.onclick=()=>{if(!busy&&t.id!==thread)switchThread(t.id)}
+   row.append(meta,del)
+   return row
+  }))
+ }catch{}
+}
+async function switchThread(id){
+ thread=id;localStorage.sgThread=id
+ log.replaceChildren();statusEl.textContent='智能就绪';$('#refs').textContent=DEFAULT_REFS
+ const items=await (await fetch('/history/'+thread)).json()
+ if(!items.length)add(WELCOME)
+ items.forEach(m=>{add(m.text,m.role);if(m.interrupt)addConfirmButtons()})
+ loadThreads()
 }
 async function refresh(){
  const {orders,tickets}=await (await fetch('/overview')).json()
@@ -80,14 +138,11 @@ async function send(query,action=null){
  }}
  if(!text)throw Error()
  }catch{reply.textContent='连接中断，请确认服务已启动。'}
- finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);if(hasInterrupt)addConfirmButtons();refresh();setTimeout(refresh,2300)}
+ finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);if(hasInterrupt)addConfirmButtons();refresh();loadThreads();setTimeout(refresh,2300)}
 }
-$('#reset').onclick=()=>{localStorage.removeItem('sgThread');location.reload()}
+$('#reset').onclick=()=>{if(!busy)switchThread(crypto.randomUUID())}
 $('form').onsubmit=e=>{e.preventDefault();send(input.value)}
 document.querySelectorAll('#quick button').forEach(b=>b.onclick=()=>send(b.textContent))
 refresh()
-fetch('/history/'+thread).then(r=>r.json()).then(items=>{
- if(!items.length)add('你好，我是 ShopGuard 智能售后助手。\n已接入 4 份真实售后规范与法规 PDF 知识库，支持 MCP 查单、多轮上下文恢复、闲聊限次熔断与工单人工二次确认。')
- items.forEach(m=>{add(m.text,m.role);if(m.interrupt)addConfirmButtons()})
-})
+switchThread(thread)
 </script></html>

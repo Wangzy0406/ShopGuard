@@ -14,6 +14,7 @@ from app.infra.mcp_client import open_tools
 from app.infra.notify import deliver
 from app.modules.chat.router import router as chat_router
 from app.modules.chat_thread.router import router as thread_router
+from app.modules.chat_thread.service import sync_legacy_threads
 from app.modules.order.router import router as order_router
 from app.rag import pipeline as rag
 
@@ -32,6 +33,10 @@ async def lifespan(app):
         saver = await init_checkpointer(pool)
         async with open_tools() as tools:
             app.state.graph = create_graph(saver, tools)
+            try:
+                await sync_legacy_threads(app.state.graph)
+            except Exception:
+                logging.warning("历史会话同步失败，跳过", exc_info=True)
             worker = asyncio.create_task(deliver(pool))
             warm = asyncio.create_task(prepare())
             try:
