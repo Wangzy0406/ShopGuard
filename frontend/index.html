@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ShopGuard 智能电商售后多智能体平台</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#172f33;background:#f1f5f5;font:15px/1.65 "Microsoft YaHei",sans-serif}
+header,footer,.row{display:flex;align-items:center;gap:12px}header{padding:18px 5%;background:#103837;color:white}
+b.logo{background:#beedac;color:#123d37;padding:5px 10px;border-radius:12px;font-size:18px}strong{font-size:21px;letter-spacing:-.6px}
+header small{color:#cedeDB}a{margin-left:auto;color:white}main{display:grid;grid-template-columns:minmax(0,1fr) 340px;gap:22px;max-width:1280px;margin:4vh auto;padding:0 20px}
+article,aside section{background:white;border:1px solid #dae5e4;border-radius:20px;padding:22px}
+article{height:79vh;display:flex;flex-direction:column}h2,h3{margin:0;font-size:17px}h3{margin-bottom:14px}small,#status{font-size:13px;color:#637977}
+button,input{font:inherit;border-radius:10px;padding:8px 12px;border:1px solid #d8e6e3;background:white;color:#14665d;cursor:pointer}button:hover{background:#edf9f6}button:disabled{opacity:.5}
+#log{overflow:auto;flex:1;border-top:1px solid #eee;margin-top:18px;padding:12px 6px;scrollbar-width:thin}
+.msg{width:fit-content;max-width:87%;padding:12px 16px;border-radius:4px 16px 16px;background:#f1f6f5;margin:12px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.human,footer button{color:white;background:#09675c}.human{margin-left:auto;border-radius:16px 4px 16px 16px}
+footer button:hover{background:#12564f}input{flex:1;min-width:0;color:#163632;cursor:text;padding:12px}
+#quick{display:flex;gap:6px;flex-wrap:wrap;margin:12px 0}#quick button{font-size:13px;padding:6px 10px}
+aside section{margin-bottom:14px}aside button{width:100%;text-align:left;margin:4px 0;color:#183b38}em{float:right;color:#197567;font:13px/2 sans-serif}
+#tickets,#refs{font-size:13.5px;max-height:220px;overflow:auto;white-space:pre-wrap}#refs{color:#536c6a}#status{margin-left:auto}
+.hitl{display:flex;gap:8px;margin:-4px 0 12px 0}.hitl .ok{background:#09675c;color:white;border-color:#09675c}.hitl .ok:hover{background:#12564f}.hitl .no{background:#fff5f5;color:#a63434;border-color:#f0c4c4}.hitl .no:hover{background:#ffe8e8}
+@media(max-width:800px){main{grid-template-columns:1fr;margin:14px auto;padding:0 10px}header small{display:none}article{padding:14px;height:75dvh}}
+</style>
+<header><b class="logo">S</b><strong>ShopGuard</strong><small>智能电商售后多智能体平台</small><a href="/docs" target="_blank">API 文档 ↗</a></header>
+<main><article><div class="row"><h2>售后会话</h2><span id="status">智能就绪</span><button id="reset">＋ 新会话</button></div>
+<div id="log" aria-live="polite"></div>
+<div id="quick"><button>查询 SG1002 物流</button><button>SG1001 耳机坏了能保修吗？</button><button>快递员未经同意放驿站合理吗？</button><button>拆开包装查验还能七天无理由退货吗？</button><button>提交工单 SG1001 耳机破损</button></div>
+<form><footer><input required maxlength="500" aria-label="输入问题" placeholder="输入订单号、退换货或消保法规问题…" autocomplete="off"><button>发送 ↑</button></footer></form></article>
+<aside><section><h3>演示订单</h3><div id="orders"></div><small>点击查单 · 不涉及真实交易</small></section>
+<section><h3>工单收件箱</h3><div id="tickets">暂无工单</div></section>
+<section><h3>本轮政策依据（PDF 父块）</h3><div id="refs">咨询退换货、保修或法规问题后，可在这里核对检索到的 PDF 原始条款与页码。</div></section></aside></main>
+<script>
+const $=s=>document.querySelector(s),log=$('#log'),input=$('input'),statusEl=$('#status')
+const STAGE_LABELS={after_sales:'售后顾问(ReAct)',policy:'政策检索',order:'订单查询',ticket:'工单服务',ticket_confirm:'待确认工单',chitchat:'闲聊接待',greeting:'寒暄直返',human_handoff:'人工转接',cancel:'已取消',fallback:'兜底引导'}
+let thread=localStorage.sgThread ||= crypto.randomUUID(),busy=false
+function add(text,role='ai'){
+ const el=document.createElement('div');el.className='msg '+role;el.textContent=text;log.append(el);log.scrollTop=log.scrollHeight;return el
+}
+function addConfirmButtons(){
+ document.querySelectorAll('.hitl').forEach(el=>el.remove())
+ const box=document.createElement('div');box.className='hitl'
+ const ok=document.createElement('button');ok.className='ok';ok.textContent='✓ 确认提交工单'
+ const no=document.createElement('button');no.className='no';no.textContent='✕ 取消'
+ ok.onclick=()=>{box.remove();send('确认提交','confirm')}
+ no.onclick=()=>{box.remove();send('取消','cancel')}
+ box.append(ok,no);log.append(box);log.scrollTop=log.scrollHeight
+}
+async function refresh(){
+ const {orders,tickets}=await (await fetch('/overview')).json()
+ $('#orders').replaceChildren(...orders.map(o=>{
+   const b=document.createElement('button'),tag=document.createElement('em')
+   tag.textContent=o.status;b.append(tag,o.product,document.createElement('br'),o.id);b.onclick=()=>send('查询 '+o.id);return b
+ }))
+ $('#tickets').textContent=tickets.map(t=>'#'+t.id+' · '+t.order_id+'  '+t.status+(t.received?' · 已送达':' · 发送中')).join('\n')||'暂无工单'
+}
+async function send(query,action=null){
+ if(busy||!query.trim())return
+ busy=true;document.querySelectorAll('.hitl').forEach(el=>el.remove());document.querySelectorAll('button').forEach(b=>b.disabled=true)
+ input.value='';add(query,'human');const reply=add('正在处理…');let buffer='',text='',hasInterrupt=false
+ $('#refs').textContent='本轮未引用条款'
+ try{
+ const payload=action?{query,thread_id:thread,action}:{query,thread_id:thread}
+ const res=await fetch('/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)})
+ if(!res.ok)throw Error()
+ const reader=res.body.pipeThrough(new TextDecoderStream()).getReader()
+ while(true){
+ const {done,value}=await reader.read();if(done)break
+ buffer+=value;let parts=buffer.split('\n\n');buffer=parts.pop()
+ for(const part of parts){
+ if(!part.startsWith('data: '))continue
+ const ev=JSON.parse(part.slice(6))
+ if(ev.progress&&!text)reply.textContent=ev.progress
+ if(ev.stage)statusEl.textContent=STAGE_LABELS[ev.stage]||ev.stage
+ if(ev.sources){
+   $('#refs').textContent=ev.sources.map((p,i)=>{
+     const meta=p.doc_name?`【${i+1}】${p.doc_name} (第${p.page_start||1}页)\n${(p.section_path||[]).join(' / ')}`:`【${p.title}】`
+     return meta+'\n'+(p.body||p.content||'')
+   }).join('\n\n────────\n\n')
+ }
+ if(ev.interrupt)hasInterrupt=true
+ if(ev.text||ev.error){text+=ev.text||ev.error;reply.textContent=text;log.scrollTop=log.scrollHeight}
+ }}
+ if(!text)throw Error()
+ }catch{reply.textContent='连接中断，请确认服务已启动。'}
+ finally{busy=false;document.querySelectorAll('button').forEach(b=>b.disabled=false);if(hasInterrupt)addConfirmButtons();refresh();setTimeout(refresh,2300)}
+}
+$('#reset').onclick=()=>{localStorage.removeItem('sgThread');location.reload()}
+$('form').onsubmit=e=>{e.preventDefault();send(input.value)}
+document.querySelectorAll('#quick button').forEach(b=>b.onclick=()=>send(b.textContent))
+refresh()
+fetch('/history/'+thread).then(r=>r.json()).then(items=>{
+ if(!items.length)add('你好，我是 ShopGuard 智能售后助手。\n已接入 4 份真实售后规范与法规 PDF 知识库，支持 MCP 查单、多轮上下文恢复、闲聊限次熔断与工单人工二次确认。')
+ items.forEach(m=>{add(m.text,m.role);if(m.interrupt)addConfirmButtons()})
+})
+</script></html>
